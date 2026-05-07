@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiloMonitor · ThingsBoard Cloud</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/scada.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     SIDEBAR — negro
+════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+        <path d="M3 20h18M5 20V9l7-6 7 6v11"/><rect x="9" y="12" width="6" height="8"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">SiloMonitor</div>
+      <div class="logo-sub">ThingsBoard Cloud</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+
+    <div class="nav-section">
+      <span class="nav-section-label">Principal</span>
+
+      <div class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard', this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Dashboard
+      </div>
+
+      <div class="nav-item" id="nav-alerts" onclick="navigate('alerts', this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Alertas
+        <span class="nav-badge" id="alerts-badge" style="display:none">0</span>
+      </div>
+
+      <div class="nav-item" id="nav-devices" onclick="navigate('devices', this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>
+        </svg>
+        Dispositivos
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <span class="nav-section-label">Visualización</span>
+
+      <div class="nav-item scada" onclick="openSCADA()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>
+        </svg>
+        SCADA &nbsp;
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:.5;margin-left:auto">
+          <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>
+        </svg>
+      </div>
+    </div>
+
+  </nav>
+
+  <div class="sidebar-footer">
+    <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;color:#444;">ThingsBoard Cloud · REST</div>
+    <div>
+      <span class="online-dot" id="conn-dot"></span>
+      <span id="conn-label" style="color:#777;font-size:10px;">Conectando...</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════
+     MAIN — blanco
+════════════════════════════════════════ -->
+<div class="main">
+
+  <header class="topbar">
+    <div>
+      <div class="topbar-title" id="header-title">Dashboard — Resumen General</div>
+      <div class="topbar-sub">Vista consolidada por bloques · ThingsBoard Cloud REST API</div>
+    </div>
+    <div class="topbar-right">
+      <span class="online-dot" style="background:#3d9a3d;"></span>
+      <span style="font-size:11px;color:#888;">En línea</span>
+      <div class="topbar-clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="error-banner" id="error-banner"></div>
+
+  <div class="content">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="view active" id="view-dashboard">
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-icon blue">🏭</div>
+          <div><div class="kpi-lbl">Bloques</div><div class="kpi-val blue">3</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon blue">🗂️</div>
+          <div><div class="kpi-lbl">Silos Totales</div><div class="kpi-val blue">19</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon amber">⚠️</div>
+          <div><div class="kpi-lbl">Advertencias</div><div class="kpi-val amber" id="kpi-w">—</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon red">🚨</div>
+          <div><div class="kpi-lbl">Alarmas</div><div class="kpi-val red" id="kpi-a">—</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon green">🌾</div>
+          <div><div class="kpi-lbl">Llenado Promedio</div><div class="kpi-val green" id="kpi-avg">—</div></div>
+        </div>
+      </div>
+
+      <div class="sec-title">Bloques de Silos</div>
+      <div class="blocks-grid" id="blocks-grid"></div>
+
+      <div class="bottom-row">
+        <div>
+          <div class="sec-title">Sensor de Referencia · Silo 01</div>
+          <div class="info-card" style="border-left:3px solid #2a6dd9;">
+            <div class="info-card-title">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              Telemetría ThingsBoard (JSON)
+              <span style="margin-left:auto;font-size:9px;font-weight:700;padding:2px 7px;
+                           background:#e8f5e9;color:#1a7a3f;border-radius:3px;border:1px solid #c8e6c9;">✓ OK</span>
+            </div>
+            <div class="ref-attrs" id="ref-attrs"></div>
+          </div>
+        </div>
+        <div>
+          <div class="sec-title">Estado del Sistema</div>
+          <div class="info-card" style="border-left:3px solid #1a7a3f;">
+            <div class="info-card-title green">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Monitoreo en tiempo real
+            </div>
+            <div id="sys-status">
+              <div class="sys-row"><span class="sys-key">Cargando datos...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ════ ALERTAS ════ -->
+    <div class="view" id="view-alerts">
+      <div class="filter-bar" id="filter-bar"></div>
+      <div class="alerts-list" id="alerts-list">
+        <div class="empty-state">Cargando alertas...</div>
+      </div>
+    </div>
+
+    <!-- ════ DISPOSITIVOS ════ -->
+    <div class="view" id="view-devices">
+      <div class="sec-title" style="margin-bottom:14px;">Dispositivos · 19 sensores · ThingsBoard Device Manager</div>
+      <div class="dev-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Dispositivo</th>
+              <th>Bloque</th>
+              <th>Estado</th>
+              <th>Nivel %</th>
+              <th>Nivel mm</th>
+              <th>H. Vacía mm</th>
+              <th>Rango mm</th>
+              <th>Bus Addr</th>
+              <th>Sensor Unit</th>
+              <th>Media Type</th>
+              <th>Damp</th>
+              <th>Fade Zone</th>
+              <th>Últ. sync</th>
+            </tr>
+          </thead>
+          <tbody id="dev-tbody">
+            <tr><td colspan="13" style="text-align:center;color:#aaa;padding:20px;">Cargando dispositivos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════════
+     SCADA OVERLAY — ISA-101
+════════════════════════════════════════ -->
+<div id="scada-overlay">
+
+  <!-- Header ISA-101 style -->
+  <div class="scada-header">
+    <div style="font-size:11px;color:#CCC;letter-spacing:.5px;min-width:200px;">
+      Vista general &nbsp;·&nbsp; ISA-101 High Performance HMI
+    </div>
+    <div class="scada-header-center">
+      ▶ SCADA — SISTEMA DE MONITOREO DE SILOS
+    </div>
+    <div class="scada-header-right">
+      <div class="scada-header-cell">
+        <div id="scada-date">--/--/----</div>
+        <span>Fecha</span>
+      </div>
+      <div class="scada-hdr-sep"></div>
+      <div class="scada-header-cell">
+        <div id="scada-clock">--:--:--</div>
+        <span>Hora</span>
+      </div>
+      <div class="scada-hdr-sep"></div>
+      <div class="scada-header-cell">
+        <div>OPERADOR_1</div>
+        <span>Usuario</span>
+      </div>
+      <div class="scada-hdr-sep"></div>
+      <div class="scada-header-cell">
+        <div>AUTOMÁTICO</div>
+        <span>Modo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alarm bar -->
+  <div class="scada-alarm-bar">
+    <span id="sb-alarm"   class="scada-alarm-tag alarm"   style="display:none;">0 ALARMAS</span>
+    <span id="sb-warn"    class="scada-alarm-tag warning"  style="display:none;">0 ADVERTENCIAS</span>
+    <span id="sb-ok"      class="scada-alarm-tag ok">● SISTEMA ACTIVO</span>
+    <button class="scada-close-btn" onclick="closeSCADA()">✕ SALIR (ESC)</button>
+  </div>
+
+  <!-- Silo panels rendered by scada.js -->
+  <div class="scada-body" id="scada-body">
+    <div style="display:flex;align-items:center;justify-content:center;height:200px;font-size:14px;color:#555;">
+      Cargando datos de silos...
+    </div>
+  </div>
+
+  <!-- Footer ISA-101 -->
+  <div class="scada-footer">
+    <strong>PROTOCOLO:</strong> REST HTTP · ThingsBoard Cloud &nbsp;|&nbsp;
+    <strong>SILOS:</strong> 19 / 19 ACTIVOS &nbsp;|&nbsp;
+    <strong>ACTUALIZACIÓN:</strong> Tiempo real &nbsp;|&nbsp;
+    <span style="color:#3A9A3A;margin-left:auto;">● EN LÍNEA</span>
+  </div>
+
+</div><!-- /scada-overlay -->
+
+<!-- Tooltip SCADA -->
+<div id="scada-tooltip"></div>
+
+<!-- ═══════════════════════════════════════
+     SCRIPTS — orden de carga obligatorio
+════════════════════════════════════════ -->
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/alerts.js"></script>
+<script src="js/devices.js"></script>
+<script src="js/scada.js"></script>
+
+</body>
+</html>
